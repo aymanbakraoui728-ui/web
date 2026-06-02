@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MetroWear | ملابس رياضية متقدمة</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        neonGreen: '#39ff14',
+                        neonBlue: '#00f3ff',
+                        darkBg: '#0f172a',
+                        cardBg: '#1e293b'
+                    },
+                    fontFamily: {
+                        sans: ['Segoe UI', 'Tahoma', 'Geneva', 'Verdana', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar & Animations */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #39ff14; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #00f3ff; }
+
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .neon-text {
+            text-shadow: 0 0 10px rgba(57, 255, 20, 0.5);
+        }
+
+        .neon-border {
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+        }
+
+        .page-section { display: none; animation: fadeIn 0.4s ease-in-out; }
+        .page-section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Toast Notifications */
+        #toast-container { position: fixed; bottom: 20px; left: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: #1e293b; color: #fff; padding: 12px 20px; border-left: 4px solid #39ff14; border-radius: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.5); animation: slideIn 0.3s forwards; }
+        @keyframes slideIn { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+        
+        /* Media Container */
+        .media-container { position: relative; width: 100%; height: 250px; overflow: hidden; border-radius: 0.5rem 0.5rem 0 0; background: #000; }
+        .media-container img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
+        .product-card:hover .media-container img { transform: scale(1.05); }
+
+        /* Payment Modal Specifics */
+        .payment-modal {
+            animation: modalPop 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.95) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-darkBg text-gray-200 antialiased overflow-x-hidden">
+
+    <!-- Navbar -->
+    <nav class="glass fixed w-full top-0 z-50 transition-all duration-300 border-b border-gray-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <div class="flex-shrink-0 cursor-pointer" onclick="navigate('home')">
+                    <h1 class="text-2xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-neonGreen to-neonBlue tracking-wider neon-text">MetroWear</h1>
+                </div>
+
+                <!-- Desktop Menu -->
+                <div class="hidden md:flex space-x-8 rtl:space-x-reverse items-center">
+                    <a href="#" onclick="navigate('home')" class="hover:text-neonGreen transition text-sm font-semibold" data-i18n="nav_home">الرئيسية</a>
+                    <a href="#" onclick="navigate('shop')" class="hover:text-neonGreen transition text-sm font-semibold" data-i18n="nav_shop">المتجر</a>
+                    <a href="#" onclick="navigate('offers')" class="hover:text-neonGreen transition text-sm font-semibold text-neonGreen" data-i18n="nav_offers">العروض</a>
+                    <a href="#" onclick="navigate('about')" class="hover:text-neonGreen transition text-sm font-semibold" data-i18n="nav_about">من نحن</a>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="hidden lg:flex relative w-64">
+                    <input type="text" id="globalSearch" placeholder="ابحث عن منتج..." class="w-full bg-gray-800 text-sm rounded-full py-2 px-4 pr-10 focus:outline-none focus:ring-2 focus:ring-neonBlue" oninput="handleSearch(event)" data-i18n-placeholder="search_placeholder">
+                    <i class="fas fa-search absolute left-3 rtl:right-3 rtl:left-auto top-2.5 text-gray-400"></i>
+                </div>
+
+                <!-- Icons (Lang, Wishlist, Cart) -->
+                <div class="flex items-center space-x-4 rtl:space-x-reverse">
+                    <button onclick="toggleLang()" class="hover:text-neonBlue text-sm font-bold bg-gray-800 px-2 py-1 rounded">AR/EN</button>
+                    
+                    <button onclick="navigate('wishlist')" class="relative hover:text-red-400 transition">
+                        <i class="fas fa-heart text-xl"></i>
+                        <span id="wishlistCount" class="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-4 h-4 flex items-center justify-center">0</span>
+                    </button>
+                    
+                    <button onclick="toggleCart()" class="relative hover:text-neonGreen transition">
+                        <i class="fas fa-shopping-cart text-xl"></i>
+                        <span id="cartCount" class="absolute -top-2 -right-2 bg-neonGreen text-black font-bold text-xs rounded-full w-4 h-4 flex items-center justify-center">0</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="pt-20 pb-16 min-h-screen">
+        
+        <!-- HOME SECTION -->
+        <section id="home" class="page-section active">
+            <!-- Hero Banner -->
+            <div class="relative w-full h-[60vh] bg-black overflow-hidden flex items-center justify-center">
+                <img src="https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1600&q=80" alt="Hero" class="absolute inset-0 w-full h-full object-cover opacity-60">
+                <div class="relative z-10 text-center px-4">
+                    <h2 class="text-4xl md:text-6xl font-black mb-4 uppercase tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-neonGreen to-white" data-i18n="hero_title">ارتقِ بأدائك الرياضي</h2>
+                    <p class="text-lg md:text-xl mb-8 text-gray-200" data-i18n="hero_sub">أحدث تشكيلات الملابس والأحذية الرياضية المتقدمة</p>
+                    <button onclick="navigate('shop')" class="bg-gradient-to-r from-neonGreen to-green-600 text-black font-bold py-3 px-8 rounded-full hover:scale-105 transition shadow-[0_0_15px_rgba(57,255,20,0.6)]" data-i18n="shop_now">تسوق الآن</button>
+                </div>
+            </div>
+
+            <!-- Featured Categories / Offers -->
+            <div class="max-w-7xl mx-auto px-4 mt-12">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-2xl font-bold border-r-4 border-neonBlue pr-3 rtl:pr-3 rtl:pl-0 rtl:border-r-4 rtl:border-l-0 ltr:border-l-4 ltr:border-r-0 ltr:pl-3" data-i18n="featured_products">المنتجات المميزة</h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6" id="featuredProductsGrid">
+                    <!-- Injected via JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- SHOP / ADVANCED SEARCH SECTION -->
+        <section id="shop" class="page-section max-w-7xl mx-auto px-4 mt-8">
+            <div class="flex flex-col md:flex-row gap-8">
+                <!-- Sidebar Filters -->
+                <aside class="w-full md:w-1/4 glass p-6 rounded-xl h-fit">
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2"><i class="fas fa-filter text-neonGreen"></i> <span data-i18n="filter_title">فلترة المنتجات</span></h3>
+                    
+                    <!-- Search -->
+                    <div class="mb-6">
+                        <label class="block text-sm mb-2 text-gray-400" data-i18n="search">بحث متقدم</label>
+                        <input type="text" id="shopSearch" oninput="handleSearch(event)" class="w-full bg-gray-800 rounded py-2 px-3 focus:outline-none focus:border-neonBlue border border-gray-700">
+                    </div>
+                </aside>
+
+                <!-- Product Grid -->
+                <div class="w-full md:w-3/4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" id="mainProductGrid">
+                        <!-- Injected via JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PRODUCT DETAILS SECTION -->
+        <section id="product" class="page-section max-w-5xl mx-auto px-4 mt-8">
+            <div id="productDetailsContainer" class="glass p-6 md:p-10 rounded-2xl neon-border">
+                <!-- Injected via JS -->
+            </div>
+        </section>
+
+        <!-- OFFERS SECTION -->
+        <section id="offers" class="page-section max-w-7xl mx-auto px-4 mt-8">
+            <div class="bg-gradient-to-r from-purple-900 to-indigo-900 rounded-2xl p-8 text-center neon-border mb-8">
+                <h2 class="text-4xl font-black text-neonGreen mb-2" data-i18n="offers_title">عروض حصرية</h2>
+                <p class="text-xl text-gray-300 mb-6" data-i18n="offers_sub">احصل على نقاط ولاء مضاعفة عند شرائك من هذه التشكيلة!</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="offersGrid">
+                <!-- Injected via JS -->
+            </div>
+        </section>
+
+        <!-- WISHLIST SECTION -->
+        <section id="wishlist" class="page-section max-w-7xl mx-auto px-4 mt-8">
+            <h2 class="text-3xl font-bold mb-6 border-r-4 border-red-500 pr-3 rtl:pr-3 ltr:border-l-4 ltr:pl-3 ltr:border-r-0" data-i18n="nav_wishlist">المفضلة</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="wishlistGrid">
+                <!-- Injected via JS -->
+            </div>
+            <div id="emptyWishlist" class="text-center py-20 hidden">
+                <i class="fas fa-heart-broken text-6xl text-gray-600 mb-4"></i>
+                <p class="text-xl text-gray-400" data-i18n="wishlist_empty">قائمة المفضلة فارغة</p>
+            </div>
+        </section>
+
+        <!-- ABOUT US SECTION -->
+        <section id="about" class="page-section max-w-4xl mx-auto px-4 mt-12 text-center">
+            <h2 class="text-4xl font-black text-neonBlue mb-6" data-i18n="nav_about">من نحن</h2>
+            <div class="glass p-8 rounded-xl leading-relaxed text-lg text-gray-300 shadow-lg">
+                <p class="mb-4" data-i18n="about_p1">في <strong>MetroWear</strong>، نؤمن بأن الأداء الرياضي الاستثنائي يبدأ بالمعدات المناسبة. نحن نقدم مزيجاً متقدماً من الملابس والأحذية الرياضية ذات الجودة العالمية.</p>
+                <p class="mb-4" data-i18n="about_p2">تأسسنا لنوفر للرياضيين تصاميم زاهية ومبتكرة، مع تجربة تسوق احترافية، شحن سريع محلي وعالمي، ونظام دفع آمن يدعم المحافظ الإلكترونية الحديثة.</p>
+                <p data-i18n="about_p3">تسوق كزائر بكل سهولة، واجمع نقاط الولاء مع كل عملية شراء!</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- SLIDE-OUT CART -->
+    <div id="cartSidebar" class="fixed inset-y-0 right-0 rtl:right-auto rtl:left-0 w-full md:w-[400px] glass shadow-2xl transform translate-x-full rtl:-translate-x-full transition-transform duration-300 z-50 flex flex-col">
+        <!-- Cart Header -->
+        <div class="p-6 border-b border-gray-700 flex justify-between items-center bg-gray-900">
+            <h2 class="text-2xl font-bold text-neonGreen"><i class="fas fa-shopping-cart"></i> <span data-i18n="cart_title">سلة المشتريات</span></h2>
+            <button onclick="toggleCart()" class="text-gray-400 hover:text-white text-2xl">&times;</button>
+        </div>
+        
+        <!-- Cart Items -->
+        <div class="flex-1 overflow-y-auto p-4 space-y-4" id="cartItemsContainer">
+            <!-- Injected via JS -->
+        </div>
+
+        <!-- Loyalty Points -->
+        <div class="px-6 py-3 bg-indigo-900/50 border-t border-b border-indigo-500/30 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-yellow-400">
+                <i class="fas fa-star"></i>
+                <span class="text-sm font-bold" data-i18n="loyalty_earn">نقاط الولاء المكتسبة:</span>
+            </div>
+            <span id="loyaltyPointsEarned" class="font-bold text-lg text-yellow-400">0</span>
+        </div>
+
+        <!-- Checkout Section -->
+        <div class="p-6 bg-gray-900">
+            <!-- Shipping Type -->
+            <div class="mb-4">
+                <label class="block text-sm mb-2 text-gray-400" data-i18n="shipping_method">طريقة الشحن:</label>
+                <div class="flex gap-4">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="shipping" value="0" checked onchange="updateCartTotals()" class="accent-neonGreen">
+                        <span class="text-sm" data-i18n="ship_standard">عادي (مجاني)</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="shipping" value="15" onchange="updateCartTotals()" class="accent-neonGreen">
+                        <span class="text-sm" data-i18n="ship_express">سريع ($15)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Totals -->
+            <div class="flex justify-between items-center mb-4 text-lg">
+                <span data-i18n="total">الإجمالي:</span>
+                <span id="cartTotalDisplay" class="font-bold text-neonBlue">$0.00</span>
+            </div>
+
+            <!-- E-Wallets / Payment -->
+            <div class="space-y-2 mt-4">
+                <div class="text-center text-xs text-gray-500 mb-2 flex items-center justify-center gap-1">
+                    <i class="fas fa-lock text-green-500"></i> <span data-i18n="secure_checkout">دفع آمن وعالمي بدون تسجيل</span>
+                </div>
+                <button onclick="processCheckout('Apple Pay')" class="w-full bg-white text-black font-bold py-3 rounded-lg hover:bg-gray-200 transition flex items-center justify-center gap-2">
+                    <i class="fab fa-apple text-xl"></i> Apple Pay
+                </button>
+                <button onclick="processCheckout('PayPal')" class="w-full bg-[#00457C] text-white font-bold py-3 rounded-lg hover:bg-[#003665] transition flex items-center justify-center gap-2">
+                    <i class="fab fa-paypal text-xl"></i> PayPal
+                </button>
+                <button onclick="processCheckout('Card')" class="w-full bg-neonGreen text-black font-bold py-3 rounded-lg hover:bg-green-500 transition flex items-center justify-center gap-2 shadow-[0_0_10px_rgba(57,255,20,0.3)]">
+                    <i class="fas fa-credit-card text-xl"></i> <span id="payCardBtnText" data-i18n="pay_card">بطاقة ائتمان / أخرى</span>
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Cart Overlay -->
+    <div id="cartOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-40 hidden backdrop-blur-sm transition-opacity" onclick="toggleCart()"></div>
+
+    <!-- SECURE GATEWAYS POPUPS MODAL -->
+    <div id="checkoutModal" class="fixed inset-0 bg-black bg-opacity-70 z-50 hidden flex items-center justify-center p-4 backdrop-blur-md">
+        <div id="paymentPopupContainer" class="payment-modal w-full max-w-lg bg-[#111827] border border-gray-700 rounded-2xl overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            <!-- Dynamic Form content loaded here via javascript -->
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="glass border-t border-gray-700 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <h2 class="text-2xl font-black italic text-transparent bg-clip-text bg-gradient-to-r from-neonGreen to-neonBlue mb-4">MetroWear</h2>
+            <p class="text-gray-400 text-sm mb-4" data-i18n="footer_desc">الوجهة الأولى للملابس الرياضية المتقدمة. تجربة تسوق احترافية، شحن عالمي.</p>
+            <!-- Social media icons have been removed from here as requested -->
+        </div>
+    </footer>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        // Audio cues synthesizer (Simulated native feedback)
+        const playSound = (type) => {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                
+                if (type === 'beep') {
+                    // Apple pay trigger double beep
+                    osc.frequency.setValueAtTime(880, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    osc.start();
+                    setTimeout(() => {
+                        osc.frequency.setValueAtTime(1200, ctx.currentTime);
+                    }, 80);
+                    setTimeout(() => { osc.stop(); ctx.close(); }, 160);
+                } else if (type === 'success') {
+                    // Sweet high notification chime
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+                    osc.frequency.exponentialRampToValueAtTime(1046.50, ctx.currentTime + 0.4); // C6
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.5);
+                    setTimeout(() => { ctx.close(); }, 600);
+                } else if (type === 'click') {
+                    osc.frequency.setValueAtTime(300, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.05, ctx.currentTime);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.05);
+                    setTimeout(() => { ctx.close(); }, 100);
+                }
+            } catch (e) {
+                // Audio Context blocker support
+            }
+        };
+
+        // System state variables
+        const state = {
+            lang: 'ar',
+            currentPage: 'home',
+            cart: [],
+            wishlist: [],
+            filters: {
+                search: ''
+            }
+        };
+
+        // Complete Bilingual Translations List
+        const translations = {
+            ar: {
+                nav_home: 'الرئيسية', nav_shop: 'المتجر', nav_offers: 'العروض', nav_about: 'من نحن', nav_wishlist: 'المفضلة',
+                search_placeholder: 'ابحث عن منتج...', hero_title: 'ارتقِ بأدائك الرياضي', hero_sub: 'أحدث تشكيلات الملابس والأحذية الرياضية المتقدمة',
+                shop_now: 'تسوق الآن', featured_products: 'المنتجات المميزة', filter_title: 'فلترة المنتجات', search: 'بحث متقدم',
+                filter_price: 'حسب السعر (دولار)', filter_color: 'حسب اللون', offers_title: 'عروض حصرية', offers_sub: 'احصل على نقاط ولاء مضاعفة عند شرائك من هذه التشكيلة!',
+                wishlist_empty: 'قائمة المفضلة فارغة', about_p1: 'في <strong>MetroWear</strong>، نؤمن بأن الأداء الرياضي الاستثنائي يبدأ بالمعدات المناسبة. نحن نقدم مزيجاً متقدماً من الملابس والأحذية الرياضية ذات الجودة العالمية.',
+                about_p2: 'تأسسنا لنوفر للرياضيين تصاميم زاهية ومبتكرة، مع تجربة تسوق احترافية، شحن سريع محلي وعالمي، ونظام دفع آمن يدعم المحافظ الإلكترونية الحديثة.',
+                about_p3: 'تسوق كزائر بكل سهولة، واجمع نقاط الولاء مع كل عملية شراء!', cart_title: 'سلة المشتريات', loyalty_earn: 'نقاط الولاء المكتسبة:',
+                shipping_method: 'طريقة الشحن:', ship_standard: 'عادي (مجاني)', ship_express: 'سريع ($15)', total: 'الإجمالي:',
+                secure_checkout: 'دفع آمن وعالمي بدون تسجيل', pay_card: 'بطاقة ائتمان / أخرى', footer_desc: 'الوجهة الأولى للملابس الرياضية المتقدمة. تجربة تسوق احترافية، شحن عالمي.',
+                add_to_cart: 'أضف للسلة', price_curr: '$', reviews_title: 'مراجعات العملاء', no_reviews: 'لا توجد مراجعات بعد. كن الأول!',
+                add_review: 'أضف تقييمك', submit_review: 'إرسال', toast_added_cart: 'تمت الإضافة إلى السلة بنجاح!', toast_added_wishlist: 'تمت الإضافة للمفضلة', toast_removed_wishlist: 'تمت الإزالة من المفضلة',
+                review_submitted: 'تم إرسال المراجعة للموافقة', cart_empty: 'السلة فارغة!', processing_pay: 'جاري معالجة الدفع الآمن عبر', order_success: 'تم إتمام الطلب بنجاح!',
+                
+                // Secure gateway localized labels
+                personal_info: 'المعلومات الشخصية',
+                payment_details: 'تفاصيل الدفع',
+                first_name: 'الاسم الأول',
+                last_name: 'الاسم العائلية',
+                email_address: 'البريد الإلكتروني',
+                phone_num: 'رقم الهاتف',
+                shipping_addr: 'عنوان الشحن والمنزل',
+                postal_zip: 'الرمز البريدي',
+                city_town: 'المدينة',
+                apple_pay_btn: 'تأكيد ودفع عبر Apple Pay',
+                apple_auth: 'تأكيد باللمس أو بصمة الوجه',
+                paypal_login: 'تسجيل الدخول لحساب PayPal',
+                paypal_email: 'البريد الإلكتروني لحساب PayPal',
+                paypal_pass: 'كلمة المرور',
+                paypal_btn: 'متابعة الدفع مع PayPal',
+                paypal_guest: 'أو الدفع كزائر ببطاقة بنكية',
+                cardholder_name: 'اسم صاحب البطاقة',
+                card_number: 'رقم البطاقة الائتمانية',
+                expiry_date: 'تاريخ الانتهاء',
+                cvv_code: 'رمز الأمان (CVV)',
+                secure_card_btn: 'إتمام الدفع الآمن الآن',
+                cancel_pay: 'إلغاء العملية',
+                required_fields: 'يرجى ملء جميع الحقول المطلوبة بشكل صحيح!',
+                valid_email: 'يرجى إدخال بريد إلكتروني صحيح!',
+                valid_card: 'يرجى التحقق من أرقام بطاقتك الائتمانية!'
+            },
+            en: {
+                nav_home: 'Home', nav_shop: 'Shop', nav_offers: 'Offers', nav_about: 'About', nav_wishlist: 'Wishlist',
+                search_placeholder: 'Search products...', hero_title: 'ELEVATE YOUR PERFORMANCE', hero_sub: 'The latest advanced sportswear & footwear',
+                shop_now: 'Shop Now', featured_products: 'Featured Products', filter_title: 'Filters', search: 'Advanced Search',
+                filter_price: 'By Price (USD)', filter_color: 'By Color', offers_title: 'Exclusive Offers', offers_sub: 'Earn double loyalty points on these selections!',
+                wishlist_empty: 'Your wishlist is empty', about_p1: 'At <strong>MetroWear</strong>, we believe exceptional performance starts with the right gear. We offer an advanced mix of world-class sportswear.',
+                about_p2: 'Founded to provide athletes with vibrant, innovative designs, professional shopping, global shipping, and secure e-wallet payments.',
+                about_p3: 'Checkout as a guest easily, and collect loyalty points with every purchase!', cart_title: 'Shopping Cart', loyalty_earn: 'Loyalty Points Earned:',
+                shipping_method: 'Shipping Method:', ship_standard: 'Standard (Free)', ship_express: 'Express ($15)', total: 'Total:',
+                secure_checkout: 'Secure Global Guest Checkout', pay_card: 'Credit Card / Other', footer_desc: 'The premier destination for advanced sportswear. Professional UX, global shipping.',
+                add_to_cart: 'Add to Cart', price_curr: '$', reviews_title: 'Customer Reviews', no_reviews: 'No reviews yet. Be the first!',
+                add_review: 'Add your review', submit_review: 'Submit', toast_added_cart: 'Added to cart successfully!', toast_added_wishlist: 'Added to wishlist', toast_removed_wishlist: 'Removed from wishlist',
+                review_submitted: 'Review submitted for approval', cart_empty: 'Cart is empty!', processing_pay: 'Processing secure payment via', order_success: 'Order placed successfully!',
+                
+                // Secure gateway localized labels
+                personal_info: 'Personal Details',
+                payment_details: 'Payment details',
+                first_name: 'First Name',
+                last_name: 'Last Name',
+                email_address: 'Email Address',
+                phone_num: 'Phone Number',
+                shipping_addr: 'Shipping Address',
+                postal_zip: 'Postal/Zip Code',
+                city_town: 'City / Town',
+                apple_pay_btn: 'Pay with Apple Pay',
+                apple_auth: 'Double-Click or use Face ID to Pay',
+                paypal_login: 'Log in to PayPal',
+                paypal_email: 'PayPal Email Address',
+                paypal_pass: 'Password',
+                paypal_btn: 'Authorize with PayPal',
+                paypal_guest: 'or pay with Debit or Credit Card',
+                cardholder_name: 'Cardholder Full Name',
+                card_number: 'Credit Card Number',
+                expiry_date: 'Expiration Date',
+                cvv_code: 'Security Code (CVV)',
+                secure_card_btn: 'Complete Secure Payment',
+                cancel_pay: 'Cancel Transaction',
+                required_fields: 'Please fill out all required fields correctly!',
+                valid_email: 'Please enter a valid email address!',
+                valid_card: 'Please check your card details!'
+            }
+        };
+
+        // Products Database with requested updates applied
+        const products = [
+            { 
+                id: 1, 
+                name_ar: 'حذاء ركض', 
+                name_en: 'Aero Running Shoes', 
+                price: 120, 
+                color: 'أبيض', 
+                colorEn: 'White', 
+                rating: 4.8, 
+                isOffer: true, 
+                image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500&q=80', 
+                desc_ar: 'حذاء متقدم بوزن خفيف جداً وتقنية امتصاص الصدمات.', 
+                desc_en: 'Advanced lightweight shoes with shock absorption.', 
+                reviews: [{user: 'أحمد', text: 'ممتاز ومريح جداً', rating: 5}, {user: 'John', text: 'Great for long runs.', rating: 4}] 
+            },
+            { 
+                id: 2, 
+                name_ar: 'سترة تدريب', 
+                name_en: 'Neon Training Jacket', 
+                price: 85, 
+                color: 'أخضر', 
+                colorEn: 'Green', 
+                rating: 4.5, 
+                isOffer: false, 
+                image: 'https://i.pinimg.com/1200x/a5/d4/9c/a5d49c1aeae111586004df23a26e3dd6.jpg', 
+                desc_ar: 'سترة رياضية عاكسة للضوء، مثالية للركض الليلي.', 
+                desc_en: 'Reflective sports jacket, perfect for night runs.', 
+                reviews: [{user: 'سارة', text: 'اللون الزاهي رائع والأمان عالي', rating: 5}] 
+            },
+            { 
+                id: 3, 
+                name_ar: 'بنطال رياضي مرن', 
+                name_en: 'Flex Sports Pants', 
+                price: 60, 
+                color: 'أسود', 
+                colorEn: 'Black', 
+                rating: 4.2, 
+                isOffer: false, 
+                image: 'https://i.pinimg.com/1200x/a8/95/f9/a895f90eb663cdbc2a8f51a581276af8.jpg', 
+                desc_ar: 'نسيج متطور يسمح بمرور الهواء وتمدد في 4 اتجاهات.', 
+                desc_en: 'Advanced breathable fabric with 4-way stretch.', 
+                reviews: [] 
+            },
+            { 
+                id: 4, 
+                name_ar: 'قميص لياقة', 
+                name_en: 'Dry-Fit Fitness Shirt', 
+                price: 45, 
+                color: 'أزرق', 
+                colorEn: 'Blue', 
+                rating: 4.9, 
+                isOffer: true, 
+                image: 'https://i.pinimg.com/1200x/e7/93/65/e79365be6f02102a5e6cb408abd1e4f3.jpg', 
+                desc_ar: 'تخلص من العرق بسرعة مع هذا القميص ذو التقنية العالية.', 
+                desc_en: 'Wick away sweat instantly with this high-tech shirt.', 
+                reviews: [{user: 'عمر', text: 'خامة احترافية', rating: 5}] 
+            },
+            { 
+                id: 5, 
+                name_ar: 'حذاء تدريب برو', 
+                name_en: 'Pro Training Shoe', 
+                price: 150, 
+                color: 'أسود', 
+                colorEn: 'Black', 
+                rating: 4.7, 
+                isOffer: true, 
+                image: 'https://images.unsplash.com/photo-1608231387042-66d1773070a5?w=500&q=80', 
+                desc_ar: 'ثبات عالي للتمارين الشاقة ورفع الأثقال.', 
+                desc_en: 'High stability for heavy workouts and lifting.', 
+                reviews: [{user: 'علي', text: 'أفضل حذاء للكروس فيت', rating: 5}] 
+            },
+            { 
+                id: 6, 
+                name_ar: 'حقيبة ظهر رياضية', 
+                name_en: 'Sport Backpack', 
+                price: 55, 
+                color: 'أحمر', 
+                colorEn: 'Red', 
+                rating: 4.0, 
+                isOffer: false, 
+                image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=500&q=80', 
+                desc_ar: 'مساحة واسعة ومقاومة للماء بجيوب متعددة.', 
+                desc_en: 'Spacious, waterproof with multiple compartments.', 
+                reviews: [] 
+            }
+        ];
+
+        function initApp() {
+            // Render featured products on home page (first 4)
+            renderProductGrid(products.slice(0, 4), 'featuredProductsGrid');
+            // Render offers on offers page
+            renderProductGrid(products.filter(p => p.isOffer), 'offersGrid');
+            // Apply filters to render shop grid
+            applyFilters();
+            // Update counts
+            updateUI();
+        }
+
+        function toggleLang() {
+            state.lang = state.lang === 'ar' ? 'en' : 'ar';
+            document.documentElement.lang = state.lang;
+            document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+            
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (translations[state.lang][key]) el.innerHTML = translations[state.lang][key];
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                if (translations[state.lang][key]) el.placeholder = translations[state.lang][key];
+            });
+
+            initApp();
+            renderCart();
+            if(state.currentPage === 'wishlist') renderWishlist();
+        }
+
+        function navigate(pageId) {
+            document.querySelectorAll('.page-section').forEach(sec => sec.classList.remove('active'));
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.add('active');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            state.currentPage = pageId;
+            if (pageId === 'wishlist') renderWishlist();
+        }
+
+        function showToast(msgKey, type = 'success') {
+            const msg = translations[state.lang][msgKey] || msgKey;
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast border-l-4 ${type === 'success' ? 'border-neonGreen' : 'border-red-500'}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle text-neonGreen' : 'fa-info-circle text-red-500'} mr-2 rtl:ml-2"></i> ${msg}`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 3000);
+        }
+
+        function createProductCardHTML(product) {
+            const name = state.lang === 'ar' ? product.name_ar : product.name_en;
+            const isWished = state.wishlist.includes(product.id);
+            const heartClass = isWished ? 'fas fa-heart text-red-500' : 'far fa-heart text-gray-300 hover:text-red-500';
+            const fallbackImg = "this.onerror=null; this.src='https://placehold.co/500x500/1e293b/39ff14?text=MetroWear';";
+
+            return `
+                <div class="product-card glass rounded-xl flex flex-col relative group overflow-hidden">
+                    <button onclick="toggleWishlist(${product.id}, event)" class="absolute top-3 right-3 rtl:left-3 rtl:right-auto z-20 bg-gray-900/60 p-2 rounded-full backdrop-blur-sm transition">
+                        <i class="${heartClass} text-xl"></i>
+                    </button>
+                    <div class="media-container cursor-pointer" onclick="openProduct(${product.id})">
+                        <img src="${product.image}" alt="${name}" onerror="${fallbackImg}">
+                        ${product.isOffer ? `<span class="absolute bottom-2 left-2 rtl:right-2 rtl:left-auto bg-red-600 text-white text-xs font-bold px-2 py-1 rounded">Sale</span>` : ''}
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <h4 class="font-bold text-lg cursor-pointer hover:text-neonBlue truncate max-w-[70%]" onclick="openProduct(${product.id})">${name}</h4>
+                                <span class="text-neonGreen font-black">$${product.price}</span>
+                            </div>
+                            <div class="flex items-center text-yellow-400 text-sm mb-4">
+                                <i class="fas fa-star"></i> <span class="ml-1 rtl:mr-1 text-gray-300">${product.rating}</span>
+                            </div>
+                        </div>
+                        <button onclick="addToCart(${product.id})" class="w-full bg-gray-700 hover:bg-neonGreen hover:text-black text-white font-bold py-2 rounded transition-all duration-300">
+                            <i class="fas fa-cart-plus"></i> ${translations[state.lang].add_to_cart}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderProductGrid(list, containerId, limit = null) {
+            const container = document.getElementById(containerId);
+            if (!container) return;
+            const items = limit ? list.slice(0, limit) : list;
+            container.innerHTML = items.length ? items.map(createProductCardHTML).join('') : '<p class="text-gray-500 col-span-full text-center py-10">لا توجد منتجات مطابقة.</p>';
+        }
+
+        function openProduct(id) {
+            const p = products.find(x => x.id === id);
+            if (!p) return;
+            
+            const name = state.lang === 'ar' ? p.name_ar : p.name_en;
+            const desc = state.lang === 'ar' ? p.desc_ar : p.desc_en;
+            const colorName = state.lang === 'ar' ? p.color : p.colorEn;
+            const fallbackImg = "this.onerror=null; this.src='https://placehold.co/500x500/1e293b/39ff14?text=MetroWear';";
+            
+            let reviewsHTML = p.reviews.length ? p.reviews.map(r => `
+                <div class="bg-gray-800 p-3 rounded mb-2">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="font-bold text-sm">${r.user}</span>
+                        <span class="text-yellow-400 text-xs">${'<i class="fas fa-star"></i>'.repeat(r.rating)}</span>
+                    </div>
+                    <p class="text-gray-300 text-sm">${r.text}</p>
+                </div>
+            `).join('') : `<p class="text-gray-500 text-sm">${translations[state.lang].no_reviews}</p>`;
+
+            const html = `
+                <div class="flex flex-col md:flex-row gap-8">
+                    <div class="w-full md:w-1/2 rounded-xl overflow-hidden border-2 border-gray-700 neon-border h-[400px]">
+                        <img src="${p.image}" alt="${name}" onerror="${fallbackImg}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="w-full md:w-1/2 flex flex-col">
+                        <div class="flex justify-between items-start">
+                            <h2 class="text-3xl font-black mb-2">${name}</h2>
+                            <button onclick="toggleWishlist(${p.id})" class="text-2xl ${state.wishlist.includes(p.id) ? 'text-red-500' : 'text-gray-400 hover:text-red-500'}">
+                                <i class="fas fa-heart"></i>
+                            </button>
+                        </div>
+                        <div class="text-2xl text-neonGreen font-bold mb-4">$${p.price}</div>
+                        <p class="text-gray-300 mb-6 leading-relaxed">${desc}</p>
+                        
+                        <div class="mb-6 flex gap-4 text-sm text-gray-400">
+                            <span class="bg-gray-800 px-3 py-1 rounded-full"><i class="fas fa-palette mr-1 rtl:ml-1 text-neonBlue"></i> ${colorName}</span>
+                            <span class="bg-gray-800 px-3 py-1 rounded-full"><i class="fas fa-star mr-1 rtl:ml-1 text-yellow-400"></i> ${p.rating} / 5</span>
+                        </div>
+
+                        <button onclick="addToCart(${p.id})" class="w-full bg-neonGreen text-black font-black text-lg py-3 rounded-lg hover:bg-green-500 transition shadow-[0_0_15px_rgba(57,255,20,0.4)] mb-8">
+                            <i class="fas fa-cart-plus mr-2 rtl:ml-2"></i> ${translations[state.lang].add_to_cart}
+                        </button>
+
+                        <div class="mt-auto border-t border-gray-700 pt-6">
+                            <h3 class="text-xl font-bold mb-4 border-r-4 border-neonBlue pr-2 rtl:pr-2 rtl:pl-0 rtl:border-r-4 ltr:border-l-4 ltr:pl-2 ltr:border-r-0">${translations[state.lang].reviews_title}</h3>
+                            <div class="max-h-48 overflow-y-auto pr-2 custom-scrollbar mb-4">
+                                ${reviewsHTML}
+                            </div>
+                            <div class="flex gap-2">
+                                <input type="text" placeholder="${translations[state.lang].add_review}..." class="flex-1 bg-gray-800 text-sm rounded py-2 px-3 focus:outline-none focus:border-neonBlue border border-gray-700">
+                                <button onclick="showToast('review_submitted', 'success')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded text-sm font-bold">${translations[state.lang].submit_review}</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="navigate('shop')" class="mt-6 text-gray-400 hover:text-white underline text-sm"><i class="fas fa-arrow-right rtl:fa-arrow-left"></i> ${state.lang === 'ar' ? 'العودة للمتجر' : 'Back to Shop'}</button>
+            `;
+            document.getElementById('productDetailsContainer').innerHTML = html;
+            navigate('product');
+        }
+
+        function toggleWishlist(id, event) {
+            if(event) event.stopPropagation();
+            const idx = state.wishlist.indexOf(id);
+            if (idx > -1) {
+                state.wishlist.splice(idx, 1);
+                showToast('toast_removed_wishlist', 'info');
+            } else {
+                state.wishlist.push(id);
+                showToast('toast_added_wishlist', 'success');
+            }
+            updateUI();
+            if (state.currentPage === 'wishlist') renderWishlist();
+            if (state.currentPage === 'product') openProduct(id);
+        }
+
+        function renderWishlist() {
+            const list = products.filter(p => state.wishlist.includes(p.id));
+            if (list.length === 0) {
+                document.getElementById('wishlistGrid').innerHTML = '';
+                document.getElementById('emptyWishlist').classList.remove('hidden');
+            } else {
+                document.getElementById('emptyWishlist').classList.add('hidden');
+                renderProductGrid(list, 'wishlistGrid');
+            }
+        }
+
+        function addToCart(id) {
+            const item = state.cart.find(i => i.id === id);
+            if (item) { item.qty++; }
+            else { state.cart.push({ id, qty: 1 }); }
+            showToast('toast_added_cart', 'success');
+            updateUI();
+            renderCart();
+        }
+
+        function updateCartQty(id, delta) {
+            const item = state.cart.find(i => i.id === id);
+            if (!item) return;
+            item.qty += delta;
+            if (item.qty <= 0) {
+                state.cart = state.cart.filter(i => i.id !== id);
+            }
+            updateUI();
+            renderCart();
+        }
+
+        function toggleCart() {
+            const sidebar = document.getElementById('cartSidebar');
+            const overlay = document.getElementById('cartOverlay');
+            if (sidebar.classList.contains('translate-x-full') || sidebar.classList.contains('rtl:-translate-x-full')) {
+                sidebar.classList.remove('translate-x-full', 'rtl:-translate-x-full');
+                overlay.classList.remove('hidden');
+                renderCart();
+            } else {
+                sidebar.classList.add('translate-x-full', 'rtl:-translate-x-full');
+                overlay.classList.add('hidden');
+            }
+        }
+
+        function renderCart() {
+            const container = document.getElementById('cartItemsContainer');
+            if (state.cart.length === 0) {
+                container.innerHTML = `<div class="text-center text-gray-500 py-10"><i class="fas fa-shopping-basket text-4xl mb-3"></i><p>${translations[state.lang].cart_empty || 'السلة فارغة'}</p></div>`;
+                updateCartTotals();
+                return;
+            }
+
+            container.innerHTML = state.cart.map(item => {
+                const p = products.find(x => x.id === item.id);
+                const name = state.lang === 'ar' ? p.name_ar : p.name_en;
+                const fallbackImg = "this.onerror=null; this.src='https://placehold.co/500x500/1e293b/39ff14?text=MetroWear';";
+
+                return `
+                    <div class="flex items-center gap-4 bg-gray-800 p-3 rounded-lg border border-gray-700 relative">
+                        <button onclick="updateCartQty(${p.id}, -100)" class="absolute top-2 left-2 rtl:right-2 rtl:left-auto text-gray-500 hover:text-red-500"><i class="fas fa-times"></i></button>
+                        <div class="w-16 h-16 rounded overflow-hidden bg-black flex-shrink-0">
+                            <img src="${p.image}" alt="${name}" onerror="${fallbackImg}" class="w-full h-full object-cover">
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-sm w-10/12 truncate">${name}</h4>
+                            <div class="text-neonGreen font-bold text-sm">$${p.price}</div>
+                            <div class="flex items-center gap-3 mt-2 bg-gray-900 w-fit rounded px-2 py-1">
+                                <button onclick="updateCartQty(${p.id}, -1)" class="text-gray-400 hover:text-white"><i class="fas fa-minus text-xs"></i></button>
+                                <span class="text-sm font-bold w-4 text-center">${item.qty}</span>
+                                <button onclick="updateCartQty(${p.id}, 1)" class="text-gray-400 hover:text-white"><i class="fas fa-plus text-xs"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            updateCartTotals();
+        }
+
+        // Returns numeric cart total for use in dynamic gateway pages
+        function getCartNumericTotal() {
+            let subtotal = state.cart.reduce((sum, item) => {
+                const p = products.find(x => x.id === item.id);
+                return sum + (p.price * item.qty);
+            }, 0);
+            const shippingSelect = document.querySelector('input[name="shipping"]:checked');
+            const shippingCost = shippingSelect && state.cart.length > 0 ? parseInt(shippingSelect.value) : 0;
+            return subtotal + shippingCost;
+        }
+
+        function updateCartTotals() {
+            const total = getCartNumericTotal();
+            const points = Math.floor(total / 100) * 10;
+            document.getElementById('cartTotalDisplay').innerText = `$${total.toFixed(2)}`;
+            document.getElementById('loyaltyPointsEarned').innerText = `+${points}`;
+        }
+
+        function handleSearch(e) {
+            state.filters.search = e.target.value.toLowerCase();
+            if (e.target.id === 'globalSearch' && state.currentPage !== 'shop') {
+                navigate('shop');
+                document.getElementById('shopSearch').value = e.target.value;
+            } else if (e.target.id === 'shopSearch') {
+                document.getElementById('globalSearch').value = e.target.value;
+            }
+            applyFilters();
+        }
+
+        function applyFilters() {
+            let filtered = products.filter(p => {
+                const matchSearch = (p.name_ar.toLowerCase().includes(state.filters.search) || p.name_en.toLowerCase().includes(state.filters.search));
+                return matchSearch;
+            });
+            renderProductGrid(filtered, 'mainProductGrid');
+        }
+
+        function updateUI() {
+            const cartTotalQty = state.cart.reduce((sum, i) => sum + i.qty, 0);
+            document.getElementById('cartCount').innerText = cartTotalQty;
+            document.getElementById('wishlistCount').innerText = state.wishlist.length;
+            
+            if(state.currentPage === 'home' || state.currentPage === 'shop') applyFilters();
+        }
+
+
+        // Closes secure checkout popup overlay
+        function closeCheckoutModal() {
+            playSound('click');
+            document.getElementById('checkoutModal').classList.add('hidden');
+        }
+
+        // Direct payments processor caller (renders correct professional interface template)
+        function processCheckout(method) {
+            if (state.cart.length === 0) {
+                showToast('cart_empty', 'error');
+                return;
+            }
+            
+            const totalAmount = getCartNumericTotal().toFixed(2);
+            const container = document.getElementById('paymentPopupContainer');
+            const dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+            const textLeft = state.lang === 'ar' ? 'text-right' : 'text-left';
+            const marginLabel = state.lang === 'ar' ? 'ml-2' : 'mr-2';
+
+            playSound('click');
+            
+            let modalHTML = '';
+
+            if (method === 'Apple Pay') {
+                // Render sleek professional bottom-sheet-styled iOS Apple Pay simulation
+                modalHTML = `
+                    <div class="bg-black text-white p-6 ${dir}" dir="${dir}">
+                        <!-- Top Navigation Bar -->
+                        <div class="flex justify-between items-center pb-4 border-b border-gray-800 mb-6">
+                            <span class="text-xl font-semibold flex items-center gap-1">
+                                <i class="fab fa-apple text-2xl"></i> Pay
+                            </span>
+                            <button onclick="closeCheckoutModal()" class="text-gray-400 hover:text-white text-2xl font-bold">&times;</button>
+                        </div>
+
+                        <div class="space-y-4 mb-6 text-sm">
+                            <!-- Card row -->
+                            <div class="flex justify-between items-center py-2 border-b border-gray-900">
+                                <span class="text-gray-400 uppercase tracking-wider text-xs">CARD</span>
+                                <span class="font-medium flex items-center gap-2">
+                                    <span class="bg-gray-800 px-2 py-0.5 rounded text-xs font-semibold text-neonBlue">VISA</span>
+                                    Apple Cash (•••• 9845)
+                                </span>
+                            </div>
+
+                            <!-- Shipping addresses row -->
+                            <div class="border-b border-gray-900 py-3">
+                                <span class="text-gray-400 uppercase tracking-wider text-xs block mb-1">SHIPPING ADDRESS</span>
+                                <div class="grid grid-cols-2 gap-2 text-xs">
+                                    <input type="text" id="ap_fname" placeholder="${translations[state.lang].first_name} *" class="bg-gray-900 border border-gray-800 rounded px-2 py-1.5 focus:ring-1 focus:ring-white focus:outline-none" required>
+                                    <input type="text" id="ap_lname" placeholder="${translations[state.lang].last_name} *" class="bg-gray-900 border border-gray-800 rounded px-2 py-1.5 focus:ring-1 focus:ring-white focus:outline-none" required>
+                                </div>
+                                <div class="mt-2 grid grid-cols-1 gap-2 text-xs">
+                                    <input type="text" id="ap_addr" placeholder="${translations[state.lang].shipping_addr} *" class="bg-gray-900 border border-gray-800 rounded px-2 py-1.5 focus:ring-1 focus:ring-white focus:outline-none" required>
+                                </div>
+                                <div class="mt-2 grid grid-cols-3 gap-2 text-xs">
+                                    <input type="text" id="ap_city" placeholder="${translations[state.lang].city_town} *" class="bg-gray-900 border border-gray-800 rounded px-2 py-1.5 focus:ring-1 focus:ring-white focus:outline-none" required>
+                                    <input type="text" id="ap_zip" placeholder="${translations[state.lang].postal_zip} *" class="bg-gray-900 border border-gray-800 rounded px-2 py-1.5 focus:ring-1 focus:ring-white focus:outline-none" required>
+                                    <input type="text" id="ap_phone" placeholder="${translations[state.lang].phone_num} *" class="bg-gray-900 border border-gray-800 rounded px-2 py-1.5 focus:ring-1 focus:ring-white focus:outline-none" required>
+                                </div>
+                            </div>
+
+                            <!-- User info row -->
+                            <div class="flex justify-between items-center py-2 border-b border-gray-900">
+                                <span class="text-gray-400 uppercase tracking-wider text-xs">CONTACT</span>
+                                <input type="email" id="ap_email" placeholder="example@icloud.com *" class="bg-gray-900 text-right border border-gray-800 rounded px-2 py-1.5 text-xs w-2/3 focus:ring-1 focus:ring-white focus:outline-none" required>
+                            </div>
+
+                            <!-- Standard/Express shipping indicator -->
+                            <div class="flex justify-between items-center py-2 border-b border-gray-900">
+                                <span class="text-gray-400 uppercase tracking-wider text-xs">SHIPPING METHOD</span>
+                                <span class="font-medium text-xs">MetroWear Express Courier</span>
+                            </div>
+
+                            <!-- Total calculation block -->
+                            <div class="flex justify-between items-center py-4 text-lg border-b border-gray-800">
+                                <span class="text-gray-400 uppercase tracking-wider text-xs">TOTAL AMOUNT</span>
+                                <span class="font-black text-2xl text-white font-sans">$${totalAmount}</span>
+                            </div>
+                        </div>
+
+                        <!-- TouchID / FaceID authenticating area -->
+                        <div id="appleActionArea" class="flex flex-col items-center justify-center mt-6 p-4 bg-gray-950 rounded-xl border border-gray-900">
+                            <button onclick="triggerApplePayment()" class="w-full bg-white text-black font-bold py-3.5 px-6 rounded-xl hover:bg-gray-200 transition flex items-center justify-center gap-2 shadow-lg mb-2">
+                                <i class="fab fa-apple text-xl"></i>
+                                <span>${translations[state.lang].apple_pay_btn}</span>
+                            </button>
+                            <p class="text-xs text-gray-500 mt-2 flex items-center gap-1.5 animate-pulse">
+                                <i class="fas fa-fingerprint text-lg text-neonBlue"></i>
+                                <span>${translations[state.lang].apple_auth}</span>
+                            </p>
+                        </div>
+                    </div>
+                `;
+            } else if (method === 'PayPal') {
+                // Render accurate professional PayPal login and payment authorization layout
+                modalHTML = `
+                    <div class="bg-[#003087] text-white p-6 ${dir}" dir="${dir}">
+                        <!-- Top Brand Navigation -->
+                        <div class="flex justify-between items-center pb-4 border-b border-[#00457C] mb-6">
+                            <div class="flex items-center gap-1">
+                                <i class="fab fa-paypal text-3xl text-[#0079C1]"></i>
+                                <span class="text-2xl font-black italic text-white">PayPal</span>
+                            </div>
+                            <button onclick="closeCheckoutModal()" class="text-white hover:text-gray-300 text-2xl font-bold">&times;</button>
+                        </div>
+
+                        <!-- Secure login state -->
+                        <div id="paypalFormArea" class="space-y-4">
+                            <h3 class="text-lg font-semibold text-white text-center mb-2">${translations[state.lang].paypal_login}</h3>
+                            
+                            <div class="bg-[#002465] p-4 rounded-lg flex justify-between items-center mb-4">
+                                <span class="text-xs text-gray-300">MetroWear Store Corp.</span>
+                                <span class="font-bold text-lg text-[#00c5ff]">$${totalAmount}</span>
+                            </div>
+
+                            <div class="${textLeft}">
+                                <label class="block text-xs text-gray-300 mb-1" for="pp_email">${translations[state.lang].paypal_email} *</label>
+                                <input type="email" id="pp_email" placeholder="name@domain.com" class="w-full bg-white text-black rounded px-3 py-2 text-sm focus:ring-2 focus:ring-[#0079C1] outline-none" required>
+                            </div>
+
+                            <div class="${textLeft}">
+                                <label class="block text-xs text-gray-300 mb-1" for="pp_pass">${translations[state.lang].paypal_pass} *</label>
+                                <input type="password" id="pp_pass" placeholder="••••••••" class="w-full bg-white text-black rounded px-3 py-2 text-sm focus:ring-2 focus:ring-[#0079C1] outline-none" required>
+                            </div>
+
+                            <div class="flex items-center justify-between text-xs text-gray-300 pt-1">
+                                <label class="flex items-center gap-1 cursor-pointer">
+                                    <input type="checkbox" checked class="rounded bg-[#002465]">
+                                    <span>Remember Me</span>
+                                </label>
+                                <a href="#" class="hover:underline text-[#00c5ff]">Forgot password?</a>
+                            </div>
+
+                            <button onclick="triggerPayPalPayment()" class="w-full bg-[#FFC439] hover:bg-[#F2B522] text-[#003087] font-black py-3 rounded-lg transition-all duration-200 shadow-md mt-6">
+                                ${translations[state.lang].paypal_btn}
+                            </button>
+
+                            <div class="text-center text-xs text-gray-300 border-t border-[#00457C] pt-4 mt-6">
+                                <button onclick="closeCheckoutModal()" class="hover:underline text-gray-400 hover:text-white">${translations[state.lang].cancel_pay}</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // Render advanced Interactive Credit Card form with updating dynamic digital chip card
+                modalHTML = `
+                    <div class="bg-[#111827] text-white p-6 ${dir}" dir="${dir}">
+                        <div class="flex justify-between items-center pb-4 border-b border-gray-800 mb-4">
+                            <span class="text-lg font-bold text-neonGreen flex items-center gap-2">
+                                <i class="fas fa-shield-alt text-xl"></i>
+                                ${translations[state.lang].card_title_modal}
+                            </span>
+                            <button onclick="closeCheckoutModal()" class="text-gray-400 hover:text-white text-2xl font-bold">&times;</button>
+                        </div>
+
+                        <!-- Responsive interactive virtual credit card mock graphic -->
+                        <div class="mb-6 relative w-full h-44 rounded-2xl bg-gradient-to-br from-indigo-900 via-[#1e1b4b] to-purple-950 p-6 flex flex-col justify-between shadow-[0_0_20px_rgba(57,255,20,0.15)] overflow-hidden border border-indigo-500/30">
+                            <!-- Glow effects inside the virtual card -->
+                            <div class="absolute -right-10 -top-10 w-32 h-32 rounded-full bg-gradient-to-br from-neonGreen to-neonBlue opacity-20 blur-2xl"></div>
+                            <div class="absolute -left-10 -bottom-10 w-32 h-32 rounded-full bg-gradient-to-br from-purple-500 to-indigo-500 opacity-20 blur-2xl"></div>
+
+                            <div class="flex justify-between items-start z-10">
+                                <i class="fas fa-microchip text-3xl text-yellow-400/80"></i>
+                                <span class="italic font-bold text-transparent bg-clip-text bg-gradient-to-r from-neonGreen to-neonBlue tracking-widest text-lg">MetroWear</span>
+                            </div>
+
+                            <div class="my-2 z-10">
+                                <div id="v_card_num" class="text-lg md:text-xl font-mono tracking-widest text-center text-white drop-shadow font-bold">•••• •••• •••• ••••</div>
+                            </div>
+
+                            <div class="flex justify-between items-center z-10">
+                                <div class="text-xs">
+                                    <span class="text-gray-400 text-[10px] uppercase block">Card Holder</span>
+                                    <span id="v_card_name" class="font-bold tracking-wide uppercase truncate max-w-[150px]">YOUR NAME</span>
+                                </div>
+                                <div class="text-xs text-right">
+                                    <span class="text-gray-400 text-[10px] uppercase block">Expires</span>
+                                    <span id="v_card_exp" class="font-bold">MM/YY</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Entry form inputs -->
+                        <div id="cardPaymentForm" class="space-y-4">
+                            <div class="${textLeft}">
+                                <label class="block text-xs text-gray-400 mb-1" for="cc_name">${translations[state.lang].cardholder_name} *</label>
+                                <input type="text" id="cc_name" oninput="updateCardGraphic('name', this.value)" placeholder="Alex Johnson" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm focus:border-neonGreen focus:ring-1 focus:ring-neonGreen outline-none transition" required>
+                            </div>
+
+                            <div class="${textLeft}">
+                                <label class="block text-xs text-gray-400 mb-1" for="cc_num">${translations[state.lang].card_number} *</label>
+                                <div class="relative">
+                                    <input type="text" id="cc_num" oninput="updateCardGraphic('number', this.value)" placeholder="4000 1234 5678 9010" maxlength="19" class="w-full bg-gray-900 border border-gray-700 rounded pl-10 pr-3 py-2 text-sm focus:border-neonGreen focus:ring-1 focus:ring-neonGreen outline-none transition" required>
+                                    <i class="fas fa-credit-card absolute left-3 rtl:right-3 rtl:left-auto top-3 text-gray-500"></i>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="${textLeft}">
+                                    <label class="block text-xs text-gray-400 mb-1" for="cc_exp">${translations[state.lang].expiry_date} *</label>
+                                    <input type="text" id="cc_exp" oninput="updateCardGraphic('expiry', this.value)" placeholder="MM/YY" maxlength="5" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm focus:border-neonGreen focus:ring-1 focus:ring-neonGreen outline-none transition" required>
+                                </div>
+                                <div class="${textLeft}">
+                                    <label class="block text-xs text-gray-400 mb-1" for="cc_cvv">${translations[state.lang].cvv_code} *</label>
+                                    <input type="password" id="cc_cvv" placeholder="•••" maxlength="4" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm focus:border-neonGreen focus:ring-1 focus:ring-neonGreen outline-none transition" required>
+                                </div>
+                            </div>
+
+                            <button onclick="triggerCardPayment()" class="w-full bg-neonGreen hover:bg-green-500 text-black font-bold py-3.5 rounded-lg transition-all duration-300 shadow-lg mt-6 flex justify-center items-center gap-2">
+                                <i class="fas fa-lock"></i>
+                                <span>${translations[state.lang].secure_card_btn}</span>
+                            </button>
+
+                            <div class="text-center text-xs text-gray-400 border-t border-gray-800 pt-4 mt-4">
+                                <button onclick="closeCheckoutModal()" class="hover:underline hover:text-white">${translations[state.lang].cancel_pay}</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Write template to overlay popup and display
+            container.innerHTML = modalHTML;
+            document.getElementById('checkoutModal').classList.remove('hidden');
+        }
+
+        // Realtime credit card field feedback sync
+        function updateCardGraphic(field, value) {
+            playSound('click');
+            if (field === 'name') {
+                const holder = document.getElementById('v_card_name');
+                if(holder) holder.innerText = value.trim() ? value.toUpperCase() : 'YOUR NAME';
+            } else if (field === 'number') {
+                // Formatting credit card input automatically with chunks spacing
+                const formatted = value.replace(/\s?/g, '').replace(/(\d{4})/g, '$1 ').trim();
+                const numInput = document.getElementById('cc_num');
+                if (numInput) numInput.value = formatted;
+                
+                const cardNum = document.getElementById('v_card_num');
+                if(cardNum) cardNum.innerText = formatted ? formatted : '•••• •••• •••• ••••';
+            } else if (field === 'expiry') {
+                // Format expiry month division slash automatically
+                let clean = value.replace(/\D/g, '');
+                if (clean.length >= 2) {
+                    clean = clean.slice(0, 2) + '/' + clean.slice(2, 4);
+                }
+                const expInput = document.getElementById('cc_exp');
+                if(expInput) expInput.value = clean;
+                
+                const cardExp = document.getElementById('v_card_exp');
+                if(cardExp) cardExp.innerText = clean ? clean : 'MM/YY';
+            }
+        }
+
+
+        // Submits Apple Pay simulation securely
+        function triggerApplePayment() {
+            const fName = document.getElementById('ap_fname').value.trim();
+            const lName = document.getElementById('ap_lname').value.trim();
+            const address = document.getElementById('ap_addr').value.trim();
+            const city = document.getElementById('ap_city').value.trim();
+            const zip = document.getElementById('ap_zip').value.trim();
+            const phone = document.getElementById('ap_phone').value.trim();
+            const email = document.getElementById('ap_email').value.trim();
+
+            if (!fName || !lName || !address || !city || !zip || !phone || !email) {
+                showToast('required_fields', 'error');
+                return;
+            }
+
+            if (!email.includes('@')) {
+                showToast('valid_email', 'error');
+                return;
+            }
+
+            const loaderArea = document.getElementById('appleActionArea');
+            loaderArea.innerHTML = `
+                <div class="flex flex-col items-center justify-center p-4">
+                    <div class="animate-spin rounded-full h-10 w-10 border-b-2 border-white mb-3"></div>
+                    <span class="text-xs text-gray-300">Authenticating transaction with Apple Pay...</span>
+                </div>
+            `;
+            
+            playSound('beep');
+
+            setTimeout(() => {
+                completeSuccessfulCheckout();
+            }, 2500);
+        }
+
+        // Submits PayPal simulation securely
+        function triggerPayPalPayment() {
+            const email = document.getElementById('pp_email').value.trim();
+            const pass = document.getElementById('pp_pass').value;
+
+            if (!email || !pass) {
+                showToast('required_fields', 'error');
+                return;
+            }
+
+            if (!email.includes('@')) {
+                showToast('valid_email', 'error');
+                return;
+            }
+
+            const formArea = document.getElementById('paypalFormArea');
+            formArea.innerHTML = `
+                <div class="flex flex-col items-center justify-center p-8 space-y-4">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-[#00c5ff]"></div>
+                    <span class="text-sm text-gray-200">Verifying safe PayPal balance handshake...</span>
+                </div>
+            `;
+
+            playSound('click');
+
+            setTimeout(() => {
+                completeSuccessfulCheckout();
+            }, 2200);
+        }
+
+        // Submits Credit Card form securely
+        function triggerCardPayment() {
+            const name = document.getElementById('cc_name').value.trim();
+            const num = document.getElementById('cc_num').value.trim();
+            const exp = document.getElementById('cc_exp').value.trim();
+            const cvv = document.getElementById('cc_cvv').value.trim();
+
+            if (!name || !num || !exp || !cvv) {
+                showToast('required_fields', 'error');
+                return;
+            }
+
+            if (num.length < 15) {
+                showToast('valid_card', 'error');
+                return;
+            }
+
+            const formArea = document.getElementById('cardPaymentForm');
+            formArea.innerHTML = `
+                <div class="flex flex-col items-center justify-center p-8 space-y-4">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-neonGreen"></div>
+                    <span class="text-sm text-gray-300 text-center">Processing encrypted card bank authorization...</span>
+                </div>
+            `;
+
+            playSound('click');
+
+            setTimeout(() => {
+                completeSuccessfulCheckout();
+            }, 2800);
+        }
+
+        // Finalizes payment processing states
+        function completeSuccessfulCheckout() {
+            playSound('success');
+            
+            const container = document.getElementById('paymentPopupContainer');
+            
+            // Custom Animated Confetti & Success Banner inside Popup
+            container.innerHTML = `
+                <div class="p-8 text-center bg-gray-900 flex flex-col items-center">
+                    <div class="w-16 h-16 rounded-full bg-green-500/10 flex items-center justify-center text-green-400 text-3xl border border-green-500/30 mb-4 animate-bounce">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <h3 class="text-2xl font-black text-white mb-2">${translations[state.lang].order_success}</h3>
+                    <p class="text-sm text-gray-400 mb-6">Thank you for shopping at MetroWear. Your receipt and package details are being finalized.</p>
+                    <button onclick="closeCheckoutModal()" class="bg-neonGreen text-black font-black px-6 py-2.5 rounded-lg hover:scale-105 transition shadow-[0_0_15px_rgba(57,255,20,0.4)]">
+                        Continue
+                    </button>
+                </div>
+            `;
+
+            // Reset dynamic client basket items
+            state.cart = [];
+            updateUI();
+            
+            // Auto close cart panel
+            const sidebar = document.getElementById('cartSidebar');
+            const overlay = document.getElementById('cartOverlay');
+            sidebar.classList.add('translate-x-full', 'rtl:-translate-x-full');
+            overlay.classList.add('hidden');
+        }
+
+
+        // Initialize application on load
+        window.onload = initApp;
+
+    </script>
+</body>
+</html>
